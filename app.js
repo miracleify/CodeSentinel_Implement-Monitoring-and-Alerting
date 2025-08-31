@@ -1,6 +1,7 @@
 // app.js
 const express = require("express");
 const app = express();
+const client = require("prom-client");
 
 // Middleware
 const logger = require("./middleware/logger");
@@ -9,13 +10,24 @@ app.use(logger);
 // Parse JSON requests
 app.use(express.json());
 
-// Routes
-const bmiRoutes = require("./routes/bmiRoutes"); // ✅ import routes
+// BMI routes
+const bmiRoutes = require("./routes/bmiRoutes");
 app.use("/bmi", bmiRoutes);
 
-// Default health route
-app.get("/", (req, res) => {
-  res.send("BMI API is running...");
+// Health check
+app.get("/", (req, res) => res.send("BMI API is running..."));
+
+// Prometheus default metrics
+client.collectDefaultMetrics();
+
+// Metrics endpoint
+app.get("/metrics", async (req, res) => {
+  try {
+    res.set("Content-Type", client.register.contentType);
+    res.end(await client.register.metrics());
+  } catch (err) {
+    res.status(500).end(err);
+  }
 });
 
 module.exports = app;
